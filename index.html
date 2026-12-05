@@ -9,6 +9,9 @@
 <meta name="apple-mobile-web-app-title" content="Scalper">
 <meta name="theme-color" content="#0d1117">
 <title>Scalp Analyzer</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700&family=IBM+Plex+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -67,6 +70,19 @@ h2 .ar{display:inline;font-size:14px;margin-inline-start:8px}
 #alert.sell{display:block;background:rgba(255,92,92,.15);border:1px solid var(--sell)}
 .grade{display:inline-block;padding:2px 10px;border-radius:6px;font-weight:700;font-size:14px;margin-inline-start:8px;vertical-align:middle;background:var(--line)}
 .grade.ap{background:var(--gold);color:#111}
+.aed{color:var(--mute);font-weight:400;font-size:13px}
+.dayok{color:var(--buy)}.daystop{color:var(--sell);font-weight:700}
+.intrade{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
+.tbox{border-radius:10px;padding:10px 12px;margin:8px 0;font-weight:600;font-size:15px}
+.tbox.ok{background:rgba(88,166,255,.12);border:1px solid var(--acc)}
+.tbox.good{background:rgba(46,204,113,.14);border:1px solid var(--buy)}
+.tbox.bad{background:rgba(255,92,92,.14);border:1px solid var(--sell)}
+.tbox.note{background:rgba(245,185,66,.1);border:1px solid var(--gold);font-weight:400;font-size:14px}
+.tedit{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.tedit label{display:flex;flex-direction:column;font-size:12px;color:var(--mute);gap:2px}
+.tedit input{width:100%;direction:ltr}
+#opens{display:none;margin:0 max(3vw,14px) 6px;font-size:14px;align-items:center;gap:8px;flex-wrap:wrap}
+#opens button{min-height:36px;padding:4px 10px;font-size:14px}
 body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 @media(max-width:600px){h1{font-size:22px}.ctl{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ctl label input,.ctl label select{width:100%}#go{grid-column:1/-1}.fig{height:300px}.sig{font-size:24px}main{padding:6px 10px}section{padding:6px 10px}th,td{padding:6px 5px;font-size:13px}}
 </style>
@@ -93,10 +109,13 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
     <select id="htf"><option value="15m" selected>15 min</option><option value="1h">1 hour</option><option value="5m">5 min</option></select>
   </label>
   <label>Capital $<span class="ar">رأس المال</span>
-    <input id="cap" type="number" value="1000" min="10">
+    <input id="cap" type="number" value="300" min="10">
   </label>
   <label>Risk %<span class="ar">نسبة المخاطرة</span>
     <input id="risk" type="number" value="1" step="0.25" min="0.1" max="5">
+  </label>
+  <label>Max trades/day<span class="ar">أقصى صفقات باليوم</span>
+    <input id="maxt" type="number" value="3" min="1" max="20">
   </label>
   <label>Leverage<span class="ar">الرافعة</span>
     <input id="lev" type="number" value="10" min="1" max="125">
@@ -112,6 +131,7 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 </div>
 <div class="ctl"><span class="status"><i id="dot" class="dot"></i><span id="status">Loading…</span></span></div>
 <div id="alert" role="status"></div>
+<div id="opens"></div>
 
 <main>
   <div class="card">
@@ -122,6 +142,22 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 </main>
 
 <section>
+  <h2>Trade calculator &amp; today<span class="ar">حاسبة الصفقة ويومي</span></h2>
+  <div class="card">
+    <div id="today" style="margin-bottom:10px"></div>
+    <div class="tedit" style="grid-template-columns:repeat(auto-fit,minmax(120px,1fr))">
+      <label>Side<span class="ar">الاتجاه</span><select id="cside"><option value="1">Long / شراء</option><option value="-1">Short / بيع</option></select></label>
+      <label>Entry<span class="ar">سعر الدخول</span><input id="ce" type="number" step="any" placeholder="0"></label>
+      <label>Stop<span class="ar">وقف الخسارة</span><input id="csl" type="number" step="any" placeholder="0"></label>
+      <label>Target R<span class="ar">الهدف (كم ضعف المخاطرة)</span><input id="crr" type="number" step="0.5" min="1" value="2"></label>
+    </div>
+    <div id="cout"></div>
+    <div class="btns"><button id="cfill" class="sec">Fill from signal<span class="ar">عبّي من الإشارة</span></button><button id="ctrack">Track this trade<span class="ar">دخلت، تابع هالصفقة</span></button></div>
+    <div id="cmsg2" class="status"></div>
+  </div>
+</section>
+
+<section>
   <h2>Opportunity scanner<span class="ar">ماسح الفرص</span></h2>
   <div class="btns" style="margin:0 0 10px"><button id="scan" class="sec">Scan all symbols<span class="ar">افحص كل العملات</span></button><span id="scanst" class="status"></span></div>
   <div class="card scroll"><table id="scanT"><thead><tr><th>Symbol<span class="ar">العملة</span></th><th>Price<span class="ar">السعر</span></th><th>Trend (higher TF)<span class="ar">الاتجاه</span></th><th>Signal<span class="ar">الإشارة</span></th><th>Score<span class="ar">التقييم</span></th><th>RSI<span class="ar">RSI</span></th><th>ATR %<span class="ar">التذبذب</span></th></tr></thead><tbody><tr><td colspan="7" class="status">Press "Scan all symbols"</td></tr></tbody></table></div>
@@ -129,7 +165,7 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 
 <section>
   <h2>Trade journal<span class="ar">سجل الصفقات</span></h2>
-  <div class="card scroll"><table id="logT"><thead><tr><th>Time<span class="ar">الوقت</span></th><th>Symbol<span class="ar">العملة</span></th><th>Side<span class="ar">الاتجاه</span></th><th>Entry<span class="ar">الدخول</span></th><th>Stop<span class="ar">الوقف</span></th><th>TP 2<span class="ar">هدف 2</span></th><th>Size<span class="ar">الحجم</span></th><th>Result<span class="ar">النتيجة</span></th><th></th></tr></thead><tbody></tbody></table></div>
+  <div class="card scroll"><table id="logT"><thead><tr><th>Time<span class="ar">الوقت</span></th><th>Symbol<span class="ar">العملة</span></th><th>Side<span class="ar">الاتجاه</span></th><th>Entry<span class="ar">الدخول</span></th><th>Stop<span class="ar">الوقف</span></th><th>TP 2<span class="ar">هدف 2</span></th><th>Size<span class="ar">الحجم</span></th><th>P&amp;L<span class="ar">الربح / الخسارة</span></th><th>Result<span class="ar">النتيجة</span></th><th></th></tr></thead><tbody></tbody></table></div>
 </section>
 
 <p class="disc">Disclaimer: this tool applies automatic technical rules (EMA 9/21, VWAP, RSI, MACD, ATR, swing highs/lows) and guarantees no profit. Leveraged scalping is high risk, and fees and slippage can eat the gains. Gold here comes from the Binance XAUUSDT contract and can differ slightly from XAUUSD on XM, so use your broker's levels. No API keys are requested and no trades are placed.</p>
@@ -151,7 +187,7 @@ function addSym(x){if(!SYMS.includes(x)){MINE.push(x);try{localStorage.setItem(C
 fillSyms();
 const KEY='scalper-settings';
 try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');for(const k in s)if($(k))$(k).value=s[k]}catch(e){}
-const save=()=>{try{const o={};['sym','tf','htf','cap','risk','lev','fee','auto'].forEach(k=>o[k]=$(k).value);localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}};
+const save=()=>{try{const o={};['sym','tf','htf','cap','risk','maxt','lev','fee','auto'].forEach(k=>o[k]=$(k).value);localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}};
 
 // ---------- data ----------
 const HOSTS=[s=>`https://fapi.binance.com/fapi/v1/klines?symbol=${s}`,s=>`https://api.binance.com/api/v3/klines?symbol=${s}`,s=>`https://data-api.binance.vision/api/v3/klines?symbol=${s}`];
@@ -245,7 +281,8 @@ function draw(){
   if(!cur)return;const W=cv.clientWidth,H=cv.clientHeight,r=devicePixelRatio||1;cv.width=W*r;cv.height=H*r;
   const g=cv.getContext('2d');g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,W,H);
   const N=Math.min(W<520?60:110,cur.k.length),st=cur.k.length-N,ks=cur.k.slice(st);
-  const lv=[cur.sl,cur.tp2];let hi=Math.max(...ks.map(x=>x.h),...lv),lo=Math.min(...ks.map(x=>x.l),...lv);const pad=(hi-lo)*0.05;hi+=pad;lo-=pad;
+  const OT=SYM&&getOpen()[SYM],LV=OT?{e:OT.e,sl:OT.sl,tp1:OT.tp1,tp2:OT.tp2}:{e:cur.price,sl:cur.sl,tp1:cur.tp1,tp2:cur.tp2};
+  const lv=[LV.sl,LV.tp2,LV.e];let hi=Math.max(...ks.map(x=>x.h),...lv),lo=Math.min(...ks.map(x=>x.l),...lv);const pad=(hi-lo)*0.05;hi+=pad;lo-=pad;
   const R=70,cw=(W-R)/N,y=v=>(hi-v)/(hi-lo)*(H-10)+5;
   g.font='11px system-ui';g.fillStyle='#8b949e';g.strokeStyle='#21262d';g.lineWidth=1;
   for(let j=0;j<=5;j++){const v=lo+(hi-lo)*j/5;g.beginPath();g.moveTo(0,y(v));g.lineTo(W-R,y(v));g.stroke();g.fillText(f(v,v),W-R+4,y(v)+4)}
@@ -254,7 +291,7 @@ function draw(){
   cur.fv.forEach(gp=>{if(gp.top<lo||gp.bot>hi)return;const x0=Math.max(gp.i-st,0)*cw;g.fillStyle=gp.d>0?'rgba(46,204,113,.16)':'rgba(255,92,92,.16)';g.fillRect(x0,y(gp.top),W-R-x0,Math.max(1,y(gp.bot)-y(gp.top)))});
   line(cur.e9,'#58a6ff');line(cur.e21,'#f0883e');line(cur.V,'#bc8cff',[4,4]);
   const lvl=(v,col,t)=>{if(v<lo||v>hi)return;g.strokeStyle=col;g.setLineDash([6,4]);g.beginPath();g.moveTo(0,y(v));g.lineTo(W-R,y(v));g.stroke();g.setLineDash([]);g.fillStyle=col;g.fillRect(W-R,y(v)-9,R,18);g.fillStyle='#0d1117';g.font='bold 11px system-ui';g.fillText(t,W-R+4,y(v)+4);g.font='11px system-ui'};
-  lvl(cur.price,'#e6edf3','Entry');lvl(cur.sl,'#ff5c5c','Stop');lvl(cur.tp1,'#7ee2a8','TP 1');lvl(cur.tp2,'#2ecc71','TP 2');
+  lvl(LV.e,'#e6edf3',OT?'My entry':'Entry');lvl(LV.sl,'#ff5c5c','Stop');lvl(LV.tp1,'#7ee2a8','TP 1');lvl(LV.tp2,'#2ecc71','TP 2');if(OT)lvl(cur.price,'#58a6ff','Now');
 }
 const ro=new ResizeObserver(draw);ro.observe(cv);
 
@@ -275,13 +312,17 @@ function ticket(sym,r,o){
   <div class="status">Setup score ${r.score}/9 ${r.dir?(r.grade==='A+'?'· A+ = 8+ checks incl. FVG retest. Highest confluence, still not guaranteed.<span class="ar">A+ يعني أعلى توافق، بس مش مضمون</span>':'· Wait for A+ for highest confluence.<span class="ar">للثقة الأعلى استنى A+</span>'):'(needs 6 with higher TF agreement)'}</div>
   <div class="meter"><i style="width:${pct}%;background:${r.score>=7?'var(--buy)':r.score>=6?'var(--gold)':'var(--mute)'}"></i></div>
   ${r.dir?'':`<div class="status">Levels below are for watching only, for a ${side} if conditions complete.</div>`}
-  <div class="row"><span>Price / entry<span class="ar">السعر / الدخول</span></span><b>${f(r.price,r.price)}</b></div>
+  ${r.stk?`<div class="tbox ${r.stk.chase?'note':'ok'}" style="font-weight:400;font-size:14px">Confirmed on the candle that closed at ${esc(r.stk.at)}. Stays valid until price hits the stop, reaches TP 1 without you, or ${r.stk.left} more candle(s) pass. Conditions right now: ${r.stk.nowScore}/9.${r.stk.chase?' Price already moved toward the target: do not chase, wait for a pullback near the entry.':''}<span class="ar" style="font-size:13px">الإشارة تأكدت على شمعة مسكّرة الساعة ${esc(r.stk.at)}، وبتضل صالحة لحد ما السعر يضرب الوقف أو يوصل الهدف 1 بدونك أو تمرق ${r.stk.left} شمعة.${r.stk.chase?' السعر طلع بعيد عن الدخول: لا تلحقه، استنى يرجع قريب من سعر الدخول.':''}</span></div>`:''}
+  ${r.stkEnd?`<div class="tbox note" style="font-weight:400;font-size:14px">${esc(r.stkEnd[0])}<span class="ar" style="font-size:13px">${esc(r.stkEnd[1])}</span></div>`:''}
+  ${r.now!=null&&r.now!==r.price?`<div class="row"><span>Price now<span class="ar">السعر الحالي</span></span><b>${f(r.now,r.price)}</b></div>`:''}
+  <div class="row"><span>${r.stk?'Signal entry':'Price / entry'}<span class="ar">${r.stk?'سعر دخول الإشارة':'السعر / الدخول'}</span></span><b>${f(r.price,r.price)}</b></div>
   <div class="row"><span>Stop loss<span class="ar">وقف الخسارة</span></span><b class="sell">${f(r.sl,r.price)}</b></div>
   <div class="row"><span>TP 1 (1R, close half)<span class="ar">هدف 1 (سكّر النص)</span></span><b class="buy">${f(r.tp1,r.price)}</b></div>
   <div class="row"><span>TP 2 (2R)<span class="ar">هدف 2</span></span><b class="buy">${f(r.tp2,r.price)}</b></div>
   <div class="row"><span>TP 3 (3R, optional)<span class="ar">هدف 3 (اختياري)</span></span><b class="buy">${f(r.tp3,r.price)}</b></div>
   <div class="row"><span>Nearest resistance / support<span class="ar">أقرب مقاومة / دعم</span></span><b>${f(r.res,r.price)} / ${f(r.sup,r.price)}</b></div>
-  <div class="row"><span>Risk<span class="ar">المخاطرة بالدولار</span></span><b>${usd(r.riskUsd)} (${o.risk}%)</b></div>
+  <div class="row"><span>Risk (loss if stopped)<span class="ar">الخسارة إذا ضرب الوقف</span></span><b class="sell">${usd(r.riskUsd)} <span class="aed">${aed(r.riskUsd)}</span></b></div>
+  <div class="row"><span>Profit at TP 2<span class="ar">الربح عند الهدف 2</span></span><b class="buy">${usd(2*r.riskUsd)} <span class="aed">${aed(2*r.riskUsd)}</span></b></div>
   <div class="row"><span>Position size<span class="ar">حجم الصفقة</span></span><b>${r.qty.toLocaleString('en-US',{maximumFractionDigits:r.qty<1?4:2})} ${esc(sym.replace('USDT',''))}</b></div>
   ${gold?`<div class="row"><span>On XM (1 lot = 100 oz)<span class="ar">على XM باللوت</span></span><b>${(r.qty/100).toFixed(2)} lots</b></div>`:''}
   <div class="row"><span>Position value<span class="ar">قيمة الصفقة</span></span><b>${usd(r.notional)}</b></div>
@@ -293,11 +334,154 @@ function ticket(sym,r,o){
   ${r.margin>o.cap?`<p class="err">Margin exceeds capital: raise leverage to at least ${levNeed}x or lower the risk.</p>`:''}
   ${liqBad?`<p class="err">Warning: approximate liquidation price is closer than the stop loss. Lower the leverage.</p>`:''}
   <ul class="checks">${r.checks.map(c=>`<li>${c[1]?'✔︎':'✘'} ${esc(c[0])}${c[2]>1?' (weight 2)':''}<span class="ar">${c[3]}</span></li>`).join('')}</ul>
-  <div class="btns"><button id="copy" class="sec">Copy trade<span class="ar">انسخ الصفقة</span></button>${r.dir?'<button id="log">Log trade<span class="ar">سجّل الصفقة</span></button>':''}</div>
+  <div class="btns"><button id="copy" class="sec">Copy trade<span class="ar">انسخ الصفقة</span></button><button id="enter">I entered this trade<span class="ar">دخلت الصفقة، تابعها معي</span></button>${r.dir?'<button id="log" class="sec">Log trade<span class="ar">سجّل الصفقة</span></button>':''}</div>
   <div id="cmsg" class="status"></div>`;
   const txt=`${sym} ${r.side>0?'LONG':'SHORT'} (${$('tf').value})\nEntry: ${f(r.price,r.price)}\nSL: ${f(r.sl,r.price)}\nTP1: ${f(r.tp1,r.price)}\nTP2: ${f(r.tp2,r.price)}\nTP3: ${f(r.tp3,r.price)}\nSize: ${r.qty.toFixed(4)}${gold?` (${(r.qty/100).toFixed(2)} lot XM)`:''}\nRisk: ${usd(r.riskUsd)} | Score ${r.score}/9 ${r.grade}`;
   $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(txt);$('cmsg').textContent='Copied'}catch(e){$('cmsg').textContent='Browser blocked copying'}};
+  $('enter').onclick=()=>{const e=r.now??r.price;if((e-r.sl)*r.side<=0){$('cmsg').innerHTML='<span class="err">Price is already past the stop. This signal is no longer valid.</span>';return}openTrade(sym,r.side,e,r.sl,2)};
   if($('log'))$('log').onclick=()=>{const L=getLog();L.unshift({t:new Date().toLocaleString('en-GB'),sym,d:r.side,e:r.price,sl:r.sl,tp:r.tp2,q:r.qty,res:''});setLog(L);renderLog();$('cmsg').textContent='Added to journal'};
+}
+
+// ---------- open trade (management mode) ----------
+const OK='scalper-open';
+function getOpen(){try{const m=JSON.parse(localStorage.getItem(OK)||'{}');return m&&typeof m==='object'?m:{}}catch(e){return{}}}
+function setOpen(m){try{localStorage.setItem(OK,JSON.stringify(m))}catch(e){}}
+function putTrade(T){const m=getOpen();m[T.sym]=T;setOpen(m)}
+function dropTrade(sym){const m=getOpen();delete m[sym];setOpen(m)}
+// track the highest / lowest price since entry (or since the stop was last changed)
+function track(T,p){
+  const since=K.filter(x=>x.t>=T.ts);
+  T.hi=Math.max(T.hi??p,p,...since.map(x=>x.h));T.lo=Math.min(T.lo??p,p,...since.map(x=>x.l));
+  const d=T.d,best=d>0?T.hi:T.lo,worst=d>0?T.lo:T.hi;
+  if(!T.h1&&(best-T.tp1)*d>=0)T.h1=true;
+  if(!T.h2&&(best-T.tp2)*d>=0)T.h2=true;
+  T.stopped=(worst-T.sl)*d<=0;
+  putTrade(T);return T;
+}
+function tradeState(T,p){
+  const d=T.d,be=Math.abs(T.sl-T.e)<1e-12||(T.sl-T.e)*d>=0;
+  if(T.stopped)return be?['bad','Stop at breakeven was hit: close the trade (no loss).','وصل وقف الدخول: سكّر الصفقة، بدون خسارة.']:['bad','Stop loss was hit: close the trade now. Do not move the stop.','ضرب وقف الخسارة: سكّر الصفقة هلأ، ولا تحرّك الوقف.'];
+  if(T.h2)return['good','TP 2 reached: take the profit and close.','وصل الهدف 2: خذ الربح وسكّر.'];
+  if(T.h1&&!be)return['good','TP 1 reached: close half and move the stop to your entry.','وصل الهدف 1: سكّر النص وانقل الوقف لسعر الدخول.'];
+  if(T.h1)return['good','TP 1 done, stop is at entry. Hold for TP 2, risk-free.','الهدف 1 تحقق والوقف على الدخول. استنى الهدف 2 بدون مخاطرة.'];
+  return['ok','Holding. Let the stop or the target close it.','الصفقة شغّالة. خلّي الوقف أو الهدف يقرروا، مش الإشارة.'];
+}
+function tradePanel(sym,T,r,o){
+  const p=r.price,d=T.d,unit=Math.abs(T.e-T.sl0)||1e-12;
+  const R=(p-T.e)*d/unit,fees=T.q*T.e*o.fee/100*2,pnl=(p-T.e)*d*T.q-fees;
+  const pct=x=>(Math.abs(x-p)/p*100).toFixed(2)+'%';
+  const toStop=(p-T.sl)*d,toTp=(T.tp2-p)*d;
+  const [cls,en,ar]=tradeState(T,p);
+  const sigTxt=r.dir===d?['Entry signal still on.','إشارة الدخول لسا موجودة.']
+    :r.dir===-d?['An opposite signal appeared. Your plan is still the stop and target; if you want to cut early, decide it calmly, not in panic.','طلعت إشارة عكسية. الخطة لسا الوقف والهدف، وإذا بدك تطلع بكير قرّر بهدوء.']
+    :['The entry signal faded ("No trade right now"). This is normal and is NOT an exit signal. It only means a NEW entry is not good now.','إشارة الدخول راحت ("لا توجد صفقة الآن"). هاد طبيعي ومش إشارة خروج. معناها بس إنو ما تفوت صفقة جديدة هلأ.'];
+  const be=(T.sl-T.e)*d>=0;
+  $('ticket').classList.add('intrade');
+  $('ticket').innerHTML=`
+  <div class="status">${esc(sym)} · entered ${esc(T.t)} · ${esc(T.tf||'')}</div>
+  <p class="sig ${d>0?'buy':'sell'}">IN TRADE: ${d>0?'LONG':'SHORT'}<span class="ar">أنت داخل صفقة ${d>0?'شراء':'بيع'}</span></p>
+  <div class="tbox ${cls}">${esc(en)}<span class="ar" style="font-size:14px;color:var(--ink)">${esc(ar)}</span></div>
+  <div class="row"><span>Price now<span class="ar">السعر الحالي</span></span><b>${f(p,p)}</b></div>
+  <div class="row"><span>P&amp;L (after fees, approx.)<span class="ar">الربح / الخسارة تقريباً</span></span><b class="${pnl>=0?'buy':'sell'}">${pnl>=0?'+':'−'}${usd(Math.abs(pnl))} <span class="aed">${aed(pnl)}</span> · ${R>=0?'+':''}${R.toFixed(2)}R</b></div>
+  <div class="row"><span>My entry<span class="ar">سعر دخولي</span></span><b>${f(T.e,p)}</b></div>
+  <div class="row"><span>Stop ${be?'(at entry)':''}<span class="ar">الوقف</span></span><b class="sell">${f(T.sl,p)} · ${toStop>0?pct(T.sl)+' away':'hit'}</b></div>
+  <div class="row"><span>TP 1 ${T.h1?'✔︎':''}<span class="ar">هدف 1</span></span><b class="buy">${f(T.tp1,p)}</b></div>
+  <div class="row"><span>TP 2 ${T.h2?'✔︎':''}<span class="ar">هدف 2</span></span><b class="buy">${f(T.tp2,p)} · ${toTp>0?pct(T.tp2)+' away':'reached'}</b></div>
+  <div class="row"><span>If stop / if TP 2<span class="ar">إذا ضرب الوقف / إذا وصل الهدف</span></span><b><span class="sell">−${usd(Math.abs((T.e-T.sl)*T.q))}</span> / <span class="buy">+${usd(Math.abs((T.tp2-T.e)*T.q))}</span></b></div>
+  <div class="tbox note">${esc(sigTxt[0])}<span class="ar" style="font-size:13px">${esc(sigTxt[1])}</span>
+  <span class="ar" style="font-size:13px;margin-top:6px">القاعدة: بعد ما تدخل، الوقف والهدف هم اللي بيطلّعوك، مش اختفاء الإشارة.</span></div>
+  <div class="btns">
+    ${be?'':'<button id="tbe" class="sec">Move stop to entry<span class="ar">انقل الوقف للدخول</span></button>'}
+    <button id="tclose">Close trade &amp; log<span class="ar">سكّرت الصفقة، سجّلها</span></button>
+    <button id="tcancel" class="sec">I didn't enter<span class="ar">ما دخلت، الغِ</span></button>
+  </div>
+  <details style="margin-top:10px"><summary class="status" style="cursor:pointer">Edit my real fill and levels<span class="ar">عدّل سعر دخولي الحقيقي والمستويات</span></summary>
+    <div class="tedit">
+      <label>Entry<span class="ar">الدخول</span><input id="te" type="number" step="any" value="${T.e}"></label>
+      <label>Stop<span class="ar">الوقف</span><input id="tsl" type="number" step="any" value="${T.sl}"></label>
+      <label>TP 1<span class="ar">هدف 1</span><input id="ttp1" type="number" step="any" value="${T.tp1}"></label>
+      <label>TP 2<span class="ar">هدف 2</span><input id="ttp2" type="number" step="any" value="${T.tp2}"></label>
+      <label>Size<span class="ar">الحجم</span><input id="tq" type="number" step="any" value="${T.q}"></label>
+      <label>Side<span class="ar">الاتجاه</span><select id="td"><option value="1" ${d>0?'selected':''}>Long</option><option value="-1" ${d<0?'selected':''}>Short</option></select></label>
+    </div>
+    <button id="tsave" class="sec">Save<span class="ar">احفظ</span></button>
+  </details>
+  <div id="cmsg" class="status"></div>`;
+  if($('tbe'))$('tbe').onclick=()=>{T.sl=T.e;T.hi=T.lo=p;T.ts=Date.now();putTrade(T);render()};
+  $('tcancel').onclick=()=>{dropTrade(sym);render()};
+  $('tclose').onclick=()=>{
+    const res=Math.abs(R)<0.1?'Breakeven':pnl>0?'Win':'Loss';
+    const L=getLog();L.unshift({t:T.t,day:new Date().toDateString(),sym,d,e:T.e,sl:T.sl0,tp:T.tp2,q:T.q,res,x:p,pnl:Math.round(pnl*100)/100});setLog(L);renderLog();
+    dropTrade(sym);render();$('status').textContent='Trade closed and logged as '+res+' at '+f(p,p);
+  };
+  $('tsave').onclick=()=>{
+    const n=id=>parseFloat($(id).value);const v={e:n('te'),sl:n('tsl'),tp1:n('ttp1'),tp2:n('ttp2'),q:n('tq'),d:+$('td').value};
+    if(Object.values(v).some(x=>!isFinite(x))||(v.e-v.sl)*v.d<=0||(v.tp1-v.e)*v.d<=0||(v.tp2-v.e)*v.d<=0){$('cmsg').innerHTML='<span class="err">Check the numbers: for a long the stop must be below entry and targets above (the opposite for a short).</span>';return}
+    const moved=v.e!==T.e||v.d!==T.d;
+    $('ticket').querySelector('details').open=false;Object.assign(T,v);if(moved){T.sl0=v.sl;T.h1=T.h2=false}T.hi=T.lo=p;T.ts=Date.now();putTrade(T);render();
+  };
+}
+function renderOpens(){
+  const m=getOpen(),others=Object.keys(m).filter(s=>s!==SYM),el=$('opens');
+  if(!others.length){el.style.display='none';return}
+  el.style.display='flex';
+  el.innerHTML='<span class="status">Other open trades<span class="ar">صفقات مفتوحة ثانية</span></span>'+others.map(s=>`<button class="sec" data-open="${esc(s)}">${esc(s)} ${m[s].d>0?'Long':'Short'}</button>`).join('');
+}
+$('opens').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(!b)return;const s=b.dataset.open;if(!SYMS.includes(s))addSym(s);$('custom').value='';$('sym').value=s;run()});
+
+const AED=3.67,aed=x=>(x<0?'−':'')+'AED '+Math.abs(x*AED).toLocaleString('en-US',{maximumFractionDigits:2});
+function plan(d,e,sl,rr){const o=opts(),unit=Math.abs(e-sl),riskUsd=o.cap*o.risk/100,feeR=o.fee/100*2*e,q=riskUsd/(unit+feeR);
+  return{d,e,sl,riskUsd,q,unit,tp1:e+d*(unit+feeR),tp2:e+d*(rr*unit+feeR),notional:q*e,margin:q*e/o.lev,rr}}
+function openTrade(sym,d,e,sl,rr){if(today().stop){$('alert').className='sell';$('alert').textContent='Daily limit reached: no new trades today. / وصلت حد اليوم، ممنوع صفقات جديدة.';scrollTo({top:0,behavior:'smooth'});return}const P=plan(d,e,sl,rr);putTrade({sym,d,e,sl,sl0:sl,tp1:P.tp1,tp2:P.tp2,q:P.q,ts:Date.now(),t:new Date().toLocaleString('en-GB'),day:new Date().toDateString(),hi:e,lo:e,h1:false,h2:false,tf:$('tf').value});render();scrollTo({top:0,behavior:'smooth'})}
+// ---------- today (daily limits) ----------
+function today(){const o=opts(),day=new Date().toDateString(),L=getLog().filter(x=>x.day===day&&x.pnl!=null),pnl=L.reduce((s,x)=>s+x.pnl,0),riskUsd=o.cap*o.risk/100,lim=-3*riskUsd,maxt=+$('maxt').value||3;
+  return{n:L.length,pnl,lim,maxt,stop:pnl<=lim+1e-9||L.length>=maxt,riskUsd}}
+function renderToday(){const t=today();
+  $('today').innerHTML=`<div class="row"><span>Today: trades closed<span class="ar">صفقات اليوم</span></span><b>${t.n} / ${t.maxt}</b></div>
+  <div class="row"><span>Today P&amp;L<span class="ar">ربح / خسارة اليوم</span></span><b class="${t.pnl>=0?'buy':'sell'}">${t.pnl<0?'−':'+'}${usd(Math.abs(t.pnl))} <span class="aed">${aed(t.pnl)}</span></b></div>
+  <div class="row"><span>Daily loss limit (3 × risk)<span class="ar">حد الخسارة اليومي</span></span><b>−${usd(-t.lim)} <span class="aed">${aed(t.lim)}</span></b></div>
+  <p class="${t.stop?'daystop':'dayok'}" style="margin:8px 0 0">${t.stop?'STOP for today: limit reached. Close the app and come back tomorrow.<span class="ar">خلص لليوم: وصلت الحد. سكّر التطبيق وارجع بكرا.</span>':'You can still trade today, within the plan.<span class="ar">لسا مسموحلك تتداول اليوم ضمن الخطة.</span>'}</p>`;
+  return t}
+// ---------- calculator ----------
+function calc(){
+  const d=+$('cside').value,e=parseFloat($('ce').value),sl=parseFloat($('csl').value),rr=parseFloat($('crr').value)||2;
+  if(!isFinite(e)||!isFinite(sl)){$('cout').innerHTML='<p class="status">Type entry and stop, or press "Fill from signal".<span class="ar">اكتب الدخول والوقف، أو اضغط عبّي من الإشارة.</span></p>';return null}
+  if((e-sl)*d<=0){$('cout').innerHTML='<p class="err">For a long the stop must be below the entry; for a short, above it.<span class="ar">بالشراء الوقف تحت الدخول، وبالبيع فوقه.</span></p>';return null}
+  const P=plan(d,e,sl,rr),o=opts(),base=SYM.replace('USDT','');
+  $('cout').innerHTML=`
+  <div class="row"><span>Size<span class="ar">حجم الصفقة</span></span><b>${P.q.toLocaleString('en-US',{maximumFractionDigits:P.q<1?4:2})} ${esc(base)}${SYM==='XAUUSDT'?' · '+(P.q/100).toFixed(2)+' lots':''}</b></div>
+  <div class="row"><span>Position value / margin at ${o.lev}x<span class="ar">قيمة الصفقة / الهامش</span></span><b>${usd(P.notional)} / ${usd(P.margin)}</b></div>
+  <div class="row"><span>Stop distance<span class="ar">بُعد الوقف</span></span><b>${(P.unit/e*100).toFixed(2)}%</b></div>
+  <div class="row"><span>TP 1 (1R, close half)<span class="ar">هدف 1 (سكّر النص)</span></span><b class="buy">${f(P.tp1,e)}</b></div>
+  <div class="row"><span>TP 2 (${rr}R)<span class="ar">الهدف الأساسي</span></span><b class="buy">${f(P.tp2,e)}</b></div>
+  <div class="row"><span>If stop is hit<span class="ar">إذا ضرب الوقف</span></span><b class="sell">−${usd(P.riskUsd)} <span class="aed">${aed(-P.riskUsd)}</span></b></div>
+  <div class="row"><span>If TP ${rr}R is hit<span class="ar">إذا وصل الهدف</span></span><b class="buy">+${usd(rr*P.riskUsd)} <span class="aed">${aed(rr*P.riskUsd)}</span></b></div>
+  ${P.margin>o.cap?'<p class="err">Margin is more than your capital: raise the leverage or skip this trade.</p>':''}
+  ${rr<2?'<p class="err">Your plan says at least 2R.<span class="ar">خطتك هدف 2R على الأقل.</span></p>':''}`;
+  return P}
+['cside','ce','csl','crr'].forEach(id=>$(id).oninput=calc);
+$('cfill').onclick=()=>{if(!cur)return;$('cside').value=String(cur.side);$('ce').value=+(cur.now??cur.price).toPrecision(8);$('csl').value=+cur.sl.toPrecision(8);calc()};
+$('ctrack').onclick=()=>{const P=calc();if(!P){return}if(getOpen()[SYM]){$('cmsg2').textContent='You already track a trade on '+SYM+'. Close it first.';return}openTrade(SYM,P.d,P.e,P.sl,P.rr);$('cmsg2').textContent='Tracking '+SYM}
+// ---------- sticky signal: confirmed on a closed candle, held until invalidated ----------
+const SK='scalper-sig',TFM={'1m':6e4,'3m':18e4,'5m':3e5,'15m':9e5},HOLD=6;
+let STK={};try{STK=JSON.parse(localStorage.getItem(SK)||'{}')||{}}catch(e){}
+const saveStk=()=>{try{localStorage.setItem(SK,JSON.stringify(STK))}catch(e){}};
+function sticky(r){
+  const key=SYM+'@'+$('tf').value,n=K.length,closedT=K[n-2].t,p=r.price;
+  let S=STK[key],end=null;
+  if(r.dir&&(!S||S.d!==r.dir)){S={d:r.dir,e:K[n-2].c,sl:r.sl,ct:closedT,grade:r.grade,score:r.score,at:new Date(closedT+(TFM[$('tf').value]||3e5)).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})};STK[key]=S;saveStk()}
+  if(S&&!r.dir){
+    const unit=Math.abs(S.e-S.sl),age=Math.round((closedT-S.ct)/(TFM[$('tf').value]||3e5));
+    if((p-S.sl)*S.d<=0)end=['Last signal was cancelled: price hit its stop. Wait for a new one.','الإشارة الأخيرة انلغت لأن السعر ضرب الوقف تبعها. استنى إشارة جديدة.'];
+    else if((p-S.e)*S.d>=unit)end=['Last signal already reached TP 1 without you. Do not chase it.','الإشارة الأخيرة وصلت الهدف 1 بدونك. لا تلحقها.'];
+    else if(age>=HOLD)end=['Last signal expired (too old). Wait for a new one.','الإشارة الأخيرة خلص وقتها. استنى إشارة جديدة.'];
+    if(end){delete STK[key];saveStk();S=null}
+  }
+  if(!S)return Object.assign(r,{now:p,stkEnd:end});
+  const P=plan(S.d,S.e,S.sl,2),unit=P.unit,age=Math.round((closedT-S.ct)/(TFM[$('tf').value]||3e5));
+  const live=r.dir===S.d;
+  return Object.assign({},r,{dir:S.d,side:S.d,price:S.e,now:p,sl:S.sl,tp1:P.tp1,tp2:P.tp2,tp3:S.e+S.d*3*unit,qty:P.q,notional:P.notional,margin:P.margin,fees:P.notional*opts().fee/100*2,liq:S.e*(1-S.d/opts().lev*0.9),
+    grade:live?r.grade:S.grade,score:live?r.score:S.score,stk:{at:S.at,left:Math.max(HOLD-age,0),nowScore:r.score,chase:(p-S.e)*S.d>0.5*unit}});
 }
 
 // ---------- journal ----------
@@ -306,11 +490,11 @@ const getLog=()=>{try{return JSON.parse(localStorage.getItem(LK)||'[]')}catch(e)
 const setLog=L=>{try{localStorage.setItem(LK,JSON.stringify(L.slice(0,200)))}catch(e){}};
 function renderLog(){
   const L=getLog(),tb=$('logT').tBodies[0];
-  if(!L.length){tb.innerHTML='<tr><td colspan="9" class="status">No trades logged yet. The journal is saved in this browser only.</td></tr>';return}
-  tb.innerHTML=L.map((x,j)=>`<tr><td>${esc(x.t)}</td><td>${esc(x.sym)}</td><td class="${x.d>0?'buy':'sell'}">${x.d>0?'Long':'Short'}</td><td class="n">${f(x.e,x.e)}</td><td class="n">${f(x.sl,x.e)}</td><td class="n">${f(x.tp,x.e)}</td><td class="n">${(+x.q).toFixed(4)}</td><td><select data-j="${j}" style="min-height:34px;padding:4px"><option value="">Open</option>${['Win','Loss','Breakeven'].map(o=>`<option ${x.res===o?'selected':''}>${o}</option>`).join('')}</select></td><td><button class="sec" data-del="${j}" style="min-height:34px;padding:4px 10px">Delete</button></td></tr>`).join('');
+  if(!L.length){tb.innerHTML='<tr><td colspan="10" class="status">No trades logged yet. The journal is saved in this browser only.</td></tr>';return}
+  tb.innerHTML=L.map((x,j)=>`<tr><td>${esc(x.t)}</td><td>${esc(x.sym)}</td><td class="${x.d>0?'buy':'sell'}">${x.d>0?'Long':'Short'}</td><td class="n">${f(x.e,x.e)}</td><td class="n">${f(x.sl,x.e)}</td><td class="n">${f(x.tp,x.e)}</td><td class="n">${(+x.q).toFixed(4)}</td><td class="n ${x.pnl>=0?'buy':'sell'}">${x.pnl==null?'—':(x.pnl<0?'−':'+')+usd(Math.abs(x.pnl))+'<br><span class="aed">'+aed(x.pnl)+'</span>'}</td><td><select data-j="${j}" style="min-height:34px;padding:4px"><option value="">Open</option>${['Win','Loss','Breakeven'].map(o=>`<option ${x.res===o?'selected':''}>${o}</option>`).join('')}</select></td><td><button class="sec" data-del="${j}" style="min-height:34px;padding:4px 10px">Delete</button></td></tr>`).join('');
 }
 $('logT').addEventListener('change',e=>{const j=e.target.dataset.j;if(j==null)return;const L=getLog();L[j].res=e.target.value;setLog(L)});
-$('logT').addEventListener('click',e=>{const j=e.target.dataset.del;if(j==null)return;const L=getLog();L.splice(+j,1);setLog(L);renderLog()});
+$('logT').addEventListener('click',e=>{const j=e.target.dataset.del;if(j==null)return;const L=getLog();L.splice(+j,1);setLog(L);renderLog();renderToday()});
 
 // ---------- run ----------
 let busy=false,K=null,HK=null,SYM='',SRC='',ws=null,wsKey='',lastSig={},dirty=false;
@@ -318,7 +502,11 @@ const stamp=()=>new Date().toLocaleTimeString('en-GB');
 function setLive(on){$('dot').className='dot'+(on?' on':'')}
 function render(){
   if(!K||!HK)return;const o=opts();
-  cur=analyse(K,HK,o);ticket(SYM,cur,o);draw();checkAlert();
+  cur=analyse(K,HK,o);
+  const T=getOpen()[SYM];
+  if(T){const was=tradeState(T)[1];track(T,cur.price);if(!$('ticket').querySelector('details[open]'))tradePanel(SYM,T,cur,o);const now=tradeState(T);if(now[1]!==was&&now[0]!=='ok'){const a=$('alert');a.className=now[0]==='bad'?'sell':'buy';a.textContent=SYM+': '+now[1];if(soundOn)beep(now[0]==='bad'?-1:1)}}
+  else{$('ticket').classList.remove('intrade');cur=sticky(cur);ticket(SYM,cur,o);const t=today();if(t.stop)$('ticket').insertAdjacentHTML('afterbegin','<div class="tbox bad">Daily limit reached: no new trades today.<span class="ar" style="font-size:14px;color:var(--ink)">وصلت حد اليوم: ممنوع صفقات جديدة اليوم.</span></div>')}
+  draw();renderOpens();renderToday();if(!T)checkAlert();
   $('status').textContent=(ws&&ws.readyState===1?'LIVE ':'Updated ')+stamp()+' · '+SRC+' · signal uses the last closed candle';
 }
 setInterval(()=>{if(dirty){dirty=false;render()}},800);
@@ -393,7 +581,7 @@ $('scanT').addEventListener('click',e=>{const tr=e.target.closest('tr[data-s]');
 $('go').onclick=run;$('add').onclick=run;
 $('rm').onclick=()=>{const x=$('sym').value;if(!MINE.includes(x)){$('status').textContent='Only coins you added (★) can be removed';return}MINE=MINE.filter(y=>y!==x);try{localStorage.setItem(CK,JSON.stringify(MINE))}catch(e){}fillSyms('BTCUSDT');run()};$('scan').onclick=scan;
 ['sym','tf','htf'].forEach(id=>$(id).onchange=()=>{if(id==='sym')$('custom').value='';run()});
-['cap','risk','lev','fee'].forEach(id=>$(id).onchange=run);
+['cap','risk','maxt','lev','fee'].forEach(id=>$(id).onchange=()=>{run();calc()});
 $('custom').onkeydown=e=>{if(e.key==='Enter')run()};
 let timer;const setAuto=()=>{clearInterval(timer);save();const s=+$('auto').value;if(s)timer=setInterval(run,s*1000)};
 $('auto').onchange=setAuto;
