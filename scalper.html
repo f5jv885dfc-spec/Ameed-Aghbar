@@ -85,6 +85,15 @@ h2 .ar{display:inline;font-size:14px;margin-inline-start:8px}
 #opens button{min-height:36px;padding:4px 10px;font-size:14px}
 body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 @media(max-width:600px){h1{font-size:22px}.ctl{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ctl label input,.ctl label select{width:100%}#go{grid-column:1/-1}.fig{height:300px}.sig{font-size:24px}main{padding:6px 10px}section{padding:6px 10px}th,td{padding:6px 5px;font-size:13px}}
+.simple .adv{display:none!important}
+.simple #ticket{order:-1}
+.sdo{display:none;font-size:20px;font-weight:700;border-radius:12px;padding:14px;margin:6px 0 10px;direction:rtl;font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;line-height:1.5}
+.simple .sdo{display:block}
+.sdo.go{background:rgba(46,204,113,.16);border:2px solid var(--buy)}
+.sdo.gos{background:rgba(255,92,92,.16);border:2px solid var(--sell)}
+.sdo.wait{background:var(--line);color:var(--ink)}
+.sdo small{display:block;font-size:14px;font-weight:400;color:var(--mute)}
+#mode{font-weight:700}
 </style>
 </head>
 <body>
@@ -97,37 +106,38 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
   <label>Symbol<span class="ar">العملة</span>
     <select id="sym"></select>
   </label>
-  <label>Add coin (saved)<span class="ar">أضف عملة (تنحفظ)</span>
+  <label class="adv">Add coin (saved)<span class="ar">أضف عملة (تنحفظ)</span>
     <input id="custom" placeholder="e.g. FIGHTUSDT" style="width:150px" autocapitalize="characters">
   </label>
-  <button id="add" class="sec">Add<span class="ar">أضف</span></button>
-  <button id="rm" class="sec">Remove selected<span class="ar">احذف المختارة</span></button>
-  <label>Entry timeframe<span class="ar">فريم الدخول</span>
+  <button id="add" class="sec adv">Add<span class="ar">أضف</span></button>
+  <button id="rm" class="sec adv">Remove selected<span class="ar">احذف المختارة</span></button>
+  <label class="adv">Entry timeframe<span class="ar">فريم الدخول</span>
     <select id="tf"><option value="1m">1 min</option><option value="3m">3 min</option><option value="5m" selected>5 min</option><option value="15m">15 min</option></select>
   </label>
-  <label>Trend timeframe<span class="ar">فريم الاتجاه</span>
+  <label class="adv">Trend timeframe<span class="ar">فريم الاتجاه</span>
     <select id="htf"><option value="15m" selected>15 min</option><option value="1h">1 hour</option><option value="5m">5 min</option></select>
   </label>
-  <label>Capital $<span class="ar">رأس المال</span>
+  <label class="adv">Capital $<span class="ar">رأس المال</span>
     <input id="cap" type="number" value="300" min="10">
   </label>
-  <label>Risk %<span class="ar">نسبة المخاطرة</span>
+  <label class="adv">Risk %<span class="ar">نسبة المخاطرة</span>
     <input id="risk" type="number" value="1" step="0.25" min="0.1" max="5">
   </label>
-  <label>Max trades/day<span class="ar">أقصى صفقات باليوم</span>
+  <label class="adv">Max trades/day<span class="ar">أقصى صفقات باليوم</span>
     <input id="maxt" type="number" value="3" min="1" max="20">
   </label>
-  <label>Leverage<span class="ar">الرافعة</span>
+  <label class="adv">Leverage<span class="ar">الرافعة</span>
     <input id="lev" type="number" value="10" min="1" max="125">
   </label>
-  <label>Fee per side %<span class="ar">الرسوم لكل جهة</span>
+  <label class="adv">Fee per side %<span class="ar">الرسوم لكل جهة</span>
     <input id="fee" type="number" value="0.05" step="0.01" min="0">
   </label>
-  <label>Full refresh<span class="ar">تحديث كامل</span>
+  <label class="adv">Full refresh<span class="ar">تحديث كامل</span>
     <select id="auto"><option value="0">Off</option><option value="10">Every 10s</option><option value="20">Every 20s</option><option value="60" selected>Every 1 min</option></select>
   </label>
   <button id="go">Analyze now<span class="ar">حلّل الآن</span></button>
   <button id="snd" class="sec">Sound alerts: off</button>
+  <button id="mode" class="sec"></button>
 </div>
 <div class="ctl"><span class="status"><i id="dot" class="dot"></i><span id="status">Loading…</span></span></div>
 <div id="alert" role="status"></div>
@@ -152,7 +162,7 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 <main>
   <div class="card">
     <div class="fig"><canvas id="cv"></canvas></div>
-    <div class="status" style="margin-top:6px">Live candles with EMA 9 (blue), EMA 21 (orange), VWAP (purple dashed), open Fair Value Gaps (green and red boxes), plus entry, stop and target lines.</div>
+    <div class="status adv" style="margin-top:6px">Live candles with EMA 9 (blue), EMA 21 (orange), VWAP (purple dashed), open Fair Value Gaps (green and red boxes), plus entry, stop and target lines.</div>
   </div>
   <div class="card" id="ticket"></div>
 </main>
@@ -314,6 +324,11 @@ const ro=new ResizeObserver(draw);ro.observe(cv);
 // ---------- ticket ----------
 function opts(){return{cap:+$('cap').value||1000,risk:+$('risk').value||1,lev:+$('lev').value||10,fee:+$('fee').value||0}}
 function symbol(){const c=$('custom').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');return c||$('sym').value}
+function sdo(r){
+  if(!r.dir)return`<div class="sdo wait">⏸️ ما في صفقة هلأ. استنى، ما تفوت.<small>التطبيق بيرنّ لما تطلع إشارة (إذا التنبيه شغّال).</small></div>`;
+  if(r.stk&&r.stk.chase)return`<div class="sdo wait">✋ في إشارة ${r.dir>0?'شراء':'بيع'} بس السعر طلع بعيد. لا تلحقها.<small>استنى يرجع قريب من ${f(r.price,r.price)} أو استنى إشارة جديدة.</small></div>`;
+  return`<div class="sdo ${r.dir>0?'go':'gos'}">${r.dir>0?'🟢 شراء (Long)':'🔴 بيع (Short)'}: فوت هلأ بهدول الأرقام 👇<small>الحجم ${r.qty.toLocaleString('en-US',{maximumFractionDigits:r.qty<1?4:2})} · الوقف ${f(r.sl,r.price)} · الهدف ${f(r.tp2,r.price)} · بعدها اضغط "دخلت الصفقة"</small></div>`;
+}
 function ticket(sym,r,o){
   const cls=r.dir>0?'buy':r.dir<0?'sell':'none';
   const title=r.dir>0?'BUY (Long)<span class="ar">شراء</span>':r.dir<0?'SELL (Short)<span class="ar">بيع</span>':'No trade right now<span class="ar">لا توجد صفقة الآن، انتظر</span>';
@@ -324,33 +339,34 @@ function ticket(sym,r,o){
   const liqBad=r.side>0?r.liq>=r.sl:r.liq<=r.sl;
   $('ticket').innerHTML=`
   <div class="status">${esc(sym)} · ${esc($('tf').value)} · ${esc(srcNote)}</div>
+  ${sdo(r)}
   <p class="sig ${cls}">${title}${r.grade?`<span class="grade ${r.grade==='A+'?'ap':''}">${r.grade}</span>`:''}</p>
-  <div class="status">Setup score ${r.score}/9 ${r.dir?(r.grade==='A+'?'· A+ = 8+ checks incl. FVG retest. Highest confluence, still not guaranteed.<span class="ar">A+ يعني أعلى توافق، بس مش مضمون</span>':'· Wait for A+ for highest confluence.<span class="ar">للثقة الأعلى استنى A+</span>'):'(needs 6 with higher TF agreement)'}</div>
-  <div class="meter"><i style="width:${pct}%;background:${r.score>=7?'var(--buy)':r.score>=6?'var(--gold)':'var(--mute)'}"></i></div>
-  ${r.dir?'':`<div class="status">Levels below are for watching only, for a ${side} if conditions complete.</div>`}
-  ${r.stk?`<div class="tbox ${r.stk.chase?'note':'ok'}" style="font-weight:400;font-size:14px">Confirmed on the candle that closed at ${esc(r.stk.at)}. Stays valid until price hits the stop, reaches TP 1 without you, or ${r.stk.left} more candle(s) pass. Conditions right now: ${r.stk.nowScore}/9.${r.stk.chase?' Price already moved toward the target: do not chase, wait for a pullback near the entry.':''}<span class="ar" style="font-size:13px">الإشارة تأكدت على شمعة مسكّرة الساعة ${esc(r.stk.at)}، وبتضل صالحة لحد ما السعر يضرب الوقف أو يوصل الهدف 1 بدونك أو تمرق ${r.stk.left} شمعة.${r.stk.chase?' السعر طلع بعيد عن الدخول: لا تلحقه، استنى يرجع قريب من سعر الدخول.':''}</span></div>`:''}
+  <div class="status adv">Setup score ${r.score}/9 ${r.dir?(r.grade==='A+'?'· A+ = 8+ checks incl. FVG retest. Highest confluence, still not guaranteed.<span class="ar">A+ يعني أعلى توافق، بس مش مضمون</span>':'· Wait for A+ for highest confluence.<span class="ar">للثقة الأعلى استنى A+</span>'):'(needs 6 with higher TF agreement)'}</div>
+  <div class="meter adv"><i style="width:${pct}%;background:${r.score>=7?'var(--buy)':r.score>=6?'var(--gold)':'var(--mute)'}"></i></div>
+  ${r.dir?'':`<div class="status adv">Levels below are for watching only, for a ${side} if conditions complete.</div>`}
+  ${r.stk?`<div class="adv tbox ${r.stk.chase?'note':'ok'}" style="font-weight:400;font-size:14px">Confirmed on the candle that closed at ${esc(r.stk.at)}. Stays valid until price hits the stop, reaches TP 1 without you, or ${r.stk.left} more candle(s) pass. Conditions right now: ${r.stk.nowScore}/9.${r.stk.chase?' Price already moved toward the target: do not chase, wait for a pullback near the entry.':''}<span class="ar" style="font-size:13px">الإشارة تأكدت على شمعة مسكّرة الساعة ${esc(r.stk.at)}، وبتضل صالحة لحد ما السعر يضرب الوقف أو يوصل الهدف 1 بدونك أو تمرق ${r.stk.left} شمعة.${r.stk.chase?' السعر طلع بعيد عن الدخول: لا تلحقه، استنى يرجع قريب من سعر الدخول.':''}</span></div>`:''}
   ${r.stkEnd?`<div class="tbox note" style="font-weight:400;font-size:14px">${esc(r.stkEnd[0])}<span class="ar" style="font-size:13px">${esc(r.stkEnd[1])}</span></div>`:''}
   ${r.now!=null&&r.now!==r.price?`<div class="row"><span>Price now<span class="ar">السعر الحالي</span></span><b>${f(r.now,r.price)}</b></div>`:''}
   <div class="row"><span>${r.stk?'Signal entry':'Price / entry'}<span class="ar">${r.stk?'سعر دخول الإشارة':'السعر / الدخول'}</span></span><b>${f(r.price,r.price)}</b></div>
   <div class="row"><span>Stop loss<span class="ar">وقف الخسارة</span></span><b class="sell">${f(r.sl,r.price)}</b></div>
   <div class="row"><span>TP 1 (1R, close half)<span class="ar">هدف 1 (سكّر النص)</span></span><b class="buy">${f(r.tp1,r.price)}</b></div>
   <div class="row"><span>TP 2 (2R)<span class="ar">هدف 2</span></span><b class="buy">${f(r.tp2,r.price)}</b></div>
-  <div class="row"><span>TP 3 (3R, optional)<span class="ar">هدف 3 (اختياري)</span></span><b class="buy">${f(r.tp3,r.price)}</b></div>
-  <div class="row"><span>Nearest resistance / support<span class="ar">أقرب مقاومة / دعم</span></span><b>${f(r.res,r.price)} / ${f(r.sup,r.price)}</b></div>
+  <div class="row adv"><span>TP 3 (3R, optional)<span class="ar">هدف 3 (اختياري)</span></span><b class="buy">${f(r.tp3,r.price)}</b></div>
+  <div class="row adv"><span>Nearest resistance / support<span class="ar">أقرب مقاومة / دعم</span></span><b>${f(r.res,r.price)} / ${f(r.sup,r.price)}</b></div>
   <div class="row"><span>Risk (loss if stopped)<span class="ar">الخسارة إذا ضرب الوقف</span></span><b class="sell">${usd(r.riskUsd)} <span class="aed">${aed(r.riskUsd)}</span></b></div>
   <div class="row"><span>Profit at TP 2<span class="ar">الربح عند الهدف 2</span></span><b class="buy">${usd(2*r.riskUsd)} <span class="aed">${aed(2*r.riskUsd)}</span></b></div>
   <div class="row"><span>Position size<span class="ar">حجم الصفقة</span></span><b>${r.qty.toLocaleString('en-US',{maximumFractionDigits:r.qty<1?4:2})} ${esc(sym.replace('USDT',''))}</b></div>
   ${gold?`<div class="row"><span>On XM (1 lot = 100 oz)<span class="ar">على XM باللوت</span></span><b>${(r.qty/100).toFixed(2)} lots</b></div>`:''}
-  <div class="row"><span>Position value<span class="ar">قيمة الصفقة</span></span><b>${usd(r.notional)}</b></div>
-  <div class="row"><span>Margin at ${o.lev}x<span class="ar">الهامش المطلوب</span></span><b>${usd(r.margin)}</b></div>
-  <div class="row"><span>Round-trip fees (approx.)<span class="ar">الرسوم تقريباً</span></span><b>${usd(r.fees)}</b></div>
-  <div class="row"><span>Nearest bullish FVG (below)<span class="ar">أقرب فجوة صاعدة (تحت)</span></span><b>${r.fvB?f(r.fvB.bot,r.price)+' to '+f(r.fvB.top,r.price):'none'}</b></div>
-  <div class="row"><span>Nearest bearish FVG (above)<span class="ar">أقرب فجوة هابطة (فوق)</span></span><b>${r.fvS?f(r.fvS.bot,r.price)+' to '+f(r.fvS.top,r.price):'none'}</b></div>
-  <div class="row"><span>ATR / RSI<span class="ar">التذبذب / القوة النسبية</span></span><b>${f(r.atr,r.price)} / ${r.rsi.toFixed(1)}</b></div>
+  <div class="row adv"><span>Position value<span class="ar">قيمة الصفقة</span></span><b>${usd(r.notional)}</b></div>
+  <div class="row adv"><span>Margin at ${o.lev}x<span class="ar">الهامش المطلوب</span></span><b>${usd(r.margin)}</b></div>
+  <div class="row adv"><span>Round-trip fees (approx.)<span class="ar">الرسوم تقريباً</span></span><b>${usd(r.fees)}</b></div>
+  <div class="row adv"><span>Nearest bullish FVG (below)<span class="ar">أقرب فجوة صاعدة (تحت)</span></span><b>${r.fvB?f(r.fvB.bot,r.price)+' to '+f(r.fvB.top,r.price):'none'}</b></div>
+  <div class="row adv"><span>Nearest bearish FVG (above)<span class="ar">أقرب فجوة هابطة (فوق)</span></span><b>${r.fvS?f(r.fvS.bot,r.price)+' to '+f(r.fvS.top,r.price):'none'}</b></div>
+  <div class="row adv"><span>ATR / RSI<span class="ar">التذبذب / القوة النسبية</span></span><b>${f(r.atr,r.price)} / ${r.rsi.toFixed(1)}</b></div>
   ${r.margin>o.cap?`<p class="err">Margin exceeds capital: raise leverage to at least ${levNeed}x or lower the risk.</p>`:''}
   ${liqBad?`<p class="err">Warning: approximate liquidation price is closer than the stop loss. Lower the leverage.</p>`:''}
-  <ul class="checks">${r.checks.map(c=>`<li>${c[1]?'✔︎':'✘'} ${esc(c[0])}${c[2]>1?' (weight 2)':''}<span class="ar">${c[3]}</span></li>`).join('')}</ul>
-  <div class="btns"><button id="copy" class="sec">Copy trade<span class="ar">انسخ الصفقة</span></button><button id="enter">I entered this trade<span class="ar">دخلت الصفقة، تابعها معي</span></button>${r.dir?'<button id="log" class="sec">Log trade<span class="ar">سجّل الصفقة</span></button>':''}</div>
+  <ul class="checks adv">${r.checks.map(c=>`<li>${c[1]?'✔︎':'✘'} ${esc(c[0])}${c[2]>1?' (weight 2)':''}<span class="ar">${c[3]}</span></li>`).join('')}</ul>
+  <div class="btns"><button id="copy" class="sec adv">Copy trade<span class="ar">انسخ الصفقة</span></button><button id="enter">I entered this trade<span class="ar">دخلت الصفقة، تابعها معي</span></button>${r.dir?'<button id="log" class="sec adv">Log trade<span class="ar">سجّل الصفقة</span></button>':''}</div>
   <div id="cmsg" class="status"></div>`;
   const txt=`${sym} ${r.side>0?'LONG':'SHORT'} (${$('tf').value})\nEntry: ${f(r.price,r.price)}\nSL: ${f(r.sl,r.price)}\nTP1: ${f(r.tp1,r.price)}\nTP2: ${f(r.tp2,r.price)}\nTP3: ${f(r.tp3,r.price)}\nSize: ${r.qty.toFixed(4)}${gold?` (${(r.qty/100).toFixed(2)} lot XM)`:''}\nRisk: ${usd(r.riskUsd)} | Score ${r.score}/9 ${r.grade}`;
   $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(txt);$('cmsg').textContent='Copied'}catch(e){$('cmsg').textContent='Browser blocked copying'}};
@@ -411,7 +427,7 @@ function tradePanel(sym,T,r,o){
     <button id="tclose">Close trade &amp; log<span class="ar">سكّرت الصفقة، سجّلها</span></button>
     <button id="tcancel" class="sec">I didn't enter<span class="ar">ما دخلت، الغِ</span></button>
   </div>
-  <details style="margin-top:10px"><summary class="status" style="cursor:pointer">Edit my real fill and levels<span class="ar">عدّل سعر دخولي الحقيقي والمستويات</span></summary>
+  <details class="adv" style="margin-top:10px"><summary class="status" style="cursor:pointer">Edit my real fill and levels<span class="ar">عدّل سعر دخولي الحقيقي والمستويات</span></summary>
     <div class="tedit">
       <label>Entry<span class="ar">الدخول</span><input id="te" type="number" step="any" value="${T.e}"></label>
       <label>Stop<span class="ar">الوقف</span><input id="tsl" type="number" step="any" value="${T.sl}"></label>
@@ -466,8 +482,8 @@ function calc(){
   const P=plan(d,e,sl,rr),o=opts(),base=SYM.replace('USDT','');
   $('cout').innerHTML=`
   <div class="row"><span>Size<span class="ar">حجم الصفقة</span></span><b>${P.q.toLocaleString('en-US',{maximumFractionDigits:P.q<1?4:2})} ${esc(base)}${SYM==='XAUUSDT'?' · '+(P.q/100).toFixed(2)+' lots':''}</b></div>
-  <div class="row"><span>Position value / margin at ${o.lev}x<span class="ar">قيمة الصفقة / الهامش</span></span><b>${usd(P.notional)} / ${usd(P.margin)}</b></div>
-  <div class="row"><span>Stop distance<span class="ar">بُعد الوقف</span></span><b>${(P.unit/e*100).toFixed(2)}%</b></div>
+  <div class="row adv"><span>Position value / margin at ${o.lev}x<span class="ar">قيمة الصفقة / الهامش</span></span><b>${usd(P.notional)} / ${usd(P.margin)}</b></div>
+  <div class="row adv"><span>Stop distance<span class="ar">بُعد الوقف</span></span><b>${(P.unit/e*100).toFixed(2)}%</b></div>
   <div class="row"><span>TP 1 (1R, close half)<span class="ar">هدف 1 (سكّر النص)</span></span><b class="buy">${f(P.tp1,e)}</b></div>
   <div class="row"><span>TP 2 (${rr}R)<span class="ar">الهدف الأساسي</span></span><b class="buy">${f(P.tp2,e)}</b></div>
   <div class="row"><span>If stop is hit<span class="ar">إذا ضرب الوقف</span></span><b class="sell">−${usd(P.riskUsd)} <span class="aed">${aed(-P.riskUsd)}</span></b></div>
@@ -601,6 +617,10 @@ $('rm').onclick=()=>{const x=$('sym').value;if(!MINE.includes(x)){$('status').te
 $('custom').onkeydown=e=>{if(e.key==='Enter')run()};
 let timer;const setAuto=()=>{clearInterval(timer);save();const s=+$('auto').value;if(s)timer=setInterval(run,s*1000)};
 $('auto').onchange=setAuto;
+let SIMPLE=true;try{SIMPLE=localStorage.getItem('scalper-simple')!=='0'}catch(e){}
+const applyMode=()=>{document.body.classList.toggle('simple',SIMPLE);$('mode').innerHTML=SIMPLE?'Show all details<span class="ar">أظهر كل التفاصيل</span>':'Simple mode<span class="ar">الوضع البسيط</span>'};
+$('mode').onclick=()=>{SIMPLE=!SIMPLE;try{localStorage.setItem('scalper-simple',SIMPLE?'1':'0')}catch(e){}applyMode()};
+applyMode();
 renderLog();setAuto();run();
 }
 </script>
