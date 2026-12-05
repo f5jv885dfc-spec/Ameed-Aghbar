@@ -76,9 +76,11 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
   <label>Symbol
     <select id="sym"></select>
   </label>
-  <label>Other symbol
-    <input id="custom" placeholder="e.g. AVAXUSDT" style="width:150px">
+  <label>Add coin (saved)
+    <input id="custom" placeholder="e.g. FIGHTUSDT" style="width:150px" autocapitalize="characters">
   </label>
+  <button id="add" class="sec">Add</button>
+  <button id="rm" class="sec">Remove selected</button>
   <label>Entry timeframe
     <select id="tf"><option value="1m">1 min</option><option value="3m">3 min</option><option value="5m" selected>5 min</option><option value="15m">15 min</option></select>
   </label>
@@ -129,10 +131,19 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 
 <script>
 {
-const SYMS=['BTCUSDT','ETHUSDT','XAUUSDT','SOLUSDT','BNBUSDT','XRPUSDT','DOGEUSDT','ADAUSDT','LINKUSDT','AVAXUSDT','SUIUSDT','LTCUSDT'];
+const BASE=['BTCUSDT','ETHUSDT','XAUUSDT','SOLUSDT','BNBUSDT','XRPUSDT','DOGEUSDT','ADAUSDT','LINKUSDT','AVAXUSDT','SUIUSDT','LTCUSDT'];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-$('sym').innerHTML=SYMS.map(s=>`<option>${s}</option>`).join('');
+const CK='scalper-coins';
+let MINE=[];try{MINE=JSON.parse(localStorage.getItem(CK)||'[]').filter(x=>typeof x==='string')}catch(e){}
+let SYMS=[];
+function fillSyms(sel){
+  SYMS=[...BASE,...MINE.filter(x=>!BASE.includes(x))];
+  $('sym').innerHTML=SYMS.map(s=>`<option value="${esc(s)}">${esc(s)}${MINE.includes(s)?' ★':''}</option>`).join('');
+  if(sel&&SYMS.includes(sel))$('sym').value=sel;
+}
+function addSym(x){if(!SYMS.includes(x)){MINE.push(x);try{localStorage.setItem(CK,JSON.stringify(MINE))}catch(e){}}fillSyms(x)}
+fillSyms();
 const KEY='scalper-settings';
 try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');for(const k in s)if($(k))$(k).value=s[k]}catch(e){}
 const save=()=>{try{const o={};['sym','tf','htf','cap','risk','lev','fee','auto'].forEach(k=>o[k]=$(k).value);localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}};
@@ -333,7 +344,9 @@ async function run(){
   $('status').textContent='Fetching '+sym+'…';
   try{
     const [k,hk]=await Promise.all([klines(sym,$('tf').value),klines(sym,$('htf').value)]);
-    K=k;HK=hk;SYM=sym;SRC=srcNote;render();startWS();
+    K=k;HK=hk;SYM=sym;SRC=srcNote;
+    if($('custom').value.trim()){addSym(sym);$('custom').value='';save();$('status').textContent=sym+' saved to your list'}
+    render();startWS();
   }catch(e){
     $('status').innerHTML='<span class="err">Could not fetch data for '+esc(sym)+'. Check your connection and that the symbol is valid (e.g. SOLUSDT). If Binance is blocked on your network, try a VPN.</span>';
   }
@@ -372,7 +385,8 @@ async function scan(){
   $('scanst').textContent='Last scan '+new Date().toLocaleTimeString('en-GB')+' · Tap a row to open it';
 }
 $('scanT').addEventListener('click',e=>{const tr=e.target.closest('tr[data-s]');if(!tr)return;$('custom').value='';$('sym').value=tr.dataset.s;run();scrollTo({top:0,behavior:'smooth'})});
-$('go').onclick=run;$('scan').onclick=scan;
+$('go').onclick=run;$('add').onclick=run;
+$('rm').onclick=()=>{const x=$('sym').value;if(!MINE.includes(x)){$('status').textContent='Only coins you added (★) can be removed';return}MINE=MINE.filter(y=>y!==x);try{localStorage.setItem(CK,JSON.stringify(MINE))}catch(e){}fillSyms('BTCUSDT');run()};$('scan').onclick=scan;
 ['sym','tf','htf'].forEach(id=>$(id).onchange=()=>{if(id==='sym')$('custom').value='';run()});
 ['cap','risk','lev','fee'].forEach(id=>$(id).onchange=run);
 $('custom').onkeydown=e=>{if(e.key==='Enter')run()};
