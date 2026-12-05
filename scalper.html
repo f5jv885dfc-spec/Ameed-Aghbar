@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#0d1117">
 <title>Scalp Analyzer</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700&family=IBM+Plex+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE: a calm trading terminal, numbers first
    IDEA: an order ticket stapled to a live chart
@@ -19,7 +19,7 @@
    LAYOUT: controls row, chart + ticket, scanner table, journal */
 :root{color-scheme:dark;--bg:#0d1117;--panel:#161b22;--line:#2a313c;--ink:#e6edf3;--mute:#8b949e;--buy:#2ecc71;--sell:#ff5c5c;--gold:#f5b942;--acc:#58a6ff}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "IBM Plex Sans","IBM Plex Sans Arabic",system-ui,sans-serif;overflow-x:clip}
 header{padding:16px max(3vw,14px) 8px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline}
 h1{font-size:26px;margin:0;line-height:1.1}
 .warn{color:var(--mute);font-size:13px}
@@ -53,6 +53,11 @@ h2{font-size:18px;margin:6px 0 10px}
 .err{color:var(--sell)}
 .disc{font-size:13px;color:var(--mute);padding:16px max(3vw,14px) 30px;max-width:900px}
 .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.ar{display:block;direction:rtl;font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;font-size:12px;font-weight:400;color:var(--mute);line-height:1.3}
+button .ar{color:inherit;opacity:.85}
+th .ar{font-size:11px}
+.row>span .ar,.checks .ar{display:block}
+h2 .ar{display:inline;font-size:14px;margin-inline-start:8px}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--mute);margin-inline-end:6px;vertical-align:middle}
 .dot.on{background:var(--buy);box-shadow:0 0 0 0 rgba(46,204,113,.6);animation:pulse 1.6s infinite}
 @keyframes pulse{70%{box-shadow:0 0 0 8px rgba(46,204,113,0)}100%{box-shadow:0 0 0 0 rgba(46,204,113,0)}}
@@ -69,40 +74,40 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 <body>
 <header>
   <h1>Scalp Analyzer</h1>
-  <span class="warn">Live Binance Futures data · Educational tool, not financial advice</span>
+  <span class="warn">Live Binance Futures data · Educational tool, not financial advice<span class="ar">أسعار مباشرة من Binance · أداة تعليمية وليست نصيحة مالية</span></span>
 </header>
 
 <div class="ctl">
-  <label>Symbol
+  <label>Symbol<span class="ar">العملة</span>
     <select id="sym"></select>
   </label>
-  <label>Add coin (saved)
+  <label>Add coin (saved)<span class="ar">أضف عملة (تنحفظ)</span>
     <input id="custom" placeholder="e.g. FIGHTUSDT" style="width:150px" autocapitalize="characters">
   </label>
-  <button id="add" class="sec">Add</button>
-  <button id="rm" class="sec">Remove selected</button>
-  <label>Entry timeframe
+  <button id="add" class="sec">Add<span class="ar">أضف</span></button>
+  <button id="rm" class="sec">Remove selected<span class="ar">احذف المختارة</span></button>
+  <label>Entry timeframe<span class="ar">فريم الدخول</span>
     <select id="tf"><option value="1m">1 min</option><option value="3m">3 min</option><option value="5m" selected>5 min</option><option value="15m">15 min</option></select>
   </label>
-  <label>Trend timeframe
+  <label>Trend timeframe<span class="ar">فريم الاتجاه</span>
     <select id="htf"><option value="15m" selected>15 min</option><option value="1h">1 hour</option><option value="5m">5 min</option></select>
   </label>
-  <label>Capital $
+  <label>Capital $<span class="ar">رأس المال</span>
     <input id="cap" type="number" value="1000" min="10">
   </label>
-  <label>Risk %
+  <label>Risk %<span class="ar">نسبة المخاطرة</span>
     <input id="risk" type="number" value="1" step="0.25" min="0.1" max="5">
   </label>
-  <label>Leverage
+  <label>Leverage<span class="ar">الرافعة</span>
     <input id="lev" type="number" value="10" min="1" max="125">
   </label>
-  <label>Fee per side %
+  <label>Fee per side %<span class="ar">الرسوم لكل جهة</span>
     <input id="fee" type="number" value="0.05" step="0.01" min="0">
   </label>
-  <label>Full refresh
+  <label>Full refresh<span class="ar">تحديث كامل</span>
     <select id="auto"><option value="0">Off</option><option value="10">Every 10s</option><option value="20">Every 20s</option><option value="60" selected>Every 1 min</option></select>
   </label>
-  <button id="go">Analyze now</button>
+  <button id="go">Analyze now<span class="ar">حلّل الآن</span></button>
   <button id="snd" class="sec">Sound alerts: off</button>
 </div>
 <div class="ctl"><span class="status"><i id="dot" class="dot"></i><span id="status">Loading…</span></span></div>
@@ -117,14 +122,14 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 </main>
 
 <section>
-  <h2>Opportunity scanner</h2>
-  <div class="btns" style="margin:0 0 10px"><button id="scan" class="sec">Scan all symbols</button><span id="scanst" class="status"></span></div>
-  <div class="card scroll"><table id="scanT"><thead><tr><th>Symbol</th><th>Price</th><th>Trend (higher TF)</th><th>Signal</th><th>Score</th><th>RSI</th><th>ATR %</th></tr></thead><tbody><tr><td colspan="7" class="status">Press "Scan all symbols"</td></tr></tbody></table></div>
+  <h2>Opportunity scanner<span class="ar">ماسح الفرص</span></h2>
+  <div class="btns" style="margin:0 0 10px"><button id="scan" class="sec">Scan all symbols<span class="ar">افحص كل العملات</span></button><span id="scanst" class="status"></span></div>
+  <div class="card scroll"><table id="scanT"><thead><tr><th>Symbol<span class="ar">العملة</span></th><th>Price<span class="ar">السعر</span></th><th>Trend (higher TF)<span class="ar">الاتجاه</span></th><th>Signal<span class="ar">الإشارة</span></th><th>Score<span class="ar">التقييم</span></th><th>RSI<span class="ar">RSI</span></th><th>ATR %<span class="ar">التذبذب</span></th></tr></thead><tbody><tr><td colspan="7" class="status">Press "Scan all symbols"</td></tr></tbody></table></div>
 </section>
 
 <section>
-  <h2>Trade journal</h2>
-  <div class="card scroll"><table id="logT"><thead><tr><th>Time</th><th>Symbol</th><th>Side</th><th>Entry</th><th>Stop</th><th>TP 2</th><th>Size</th><th>Result</th><th></th></tr></thead><tbody></tbody></table></div>
+  <h2>Trade journal<span class="ar">سجل الصفقات</span></h2>
+  <div class="card scroll"><table id="logT"><thead><tr><th>Time<span class="ar">الوقت</span></th><th>Symbol<span class="ar">العملة</span></th><th>Side<span class="ar">الاتجاه</span></th><th>Entry<span class="ar">الدخول</span></th><th>Stop<span class="ar">الوقف</span></th><th>TP 2<span class="ar">هدف 2</span></th><th>Size<span class="ar">الحجم</span></th><th>Result<span class="ar">النتيجة</span></th><th></th></tr></thead><tbody></tbody></table></div>
 </section>
 
 <p class="disc">Disclaimer: this tool applies automatic technical rules (EMA 9/21, VWAP, RSI, MACD, ATR, swing highs/lows) and guarantees no profit. Leveraged scalping is high risk, and fees and slippage can eat the gains. Gold here comes from the Binance XAUUSDT contract and can differ slightly from XAUUSD on XM, so use your broker's levels. No API keys are requested and no trades are placed.</p>
@@ -197,14 +202,14 @@ function analyse(k,hk,opt){
   const fvRetest=d=>FV.some(g=>g.d===d&&g.end<i-1&&k.slice(i-2,i+1).some(x=>d>0?x.l<=g.top&&x.c>g.bot:x.h>=g.bot&&x.c<g.top));
   const touch=d=>k.slice(i-3,i+1).some(x=>d>0?x.l<=e21[i]+0.3*a:x.h>=e21[i]-0.3*a);
   const mk=d=>[
-    ['Higher timeframe trend '+(d>0?'up':'down'),htrend===d,2],
-    ['EMA 9 '+(d>0?'above':'below')+' EMA 21',d>0?e9[i]>e21[i]:e9[i]<e21[i],1],
-    ['Price '+(d>0?'above':'below')+' VWAP',d>0?c[i]>V[i]:c[i]<V[i],1],
-    ['RSI '+(d>0?'45-70 and rising':'30-55 and falling'),d>0?R[i]>45&&R[i]<70&&R[i]>R[i-1]:R[i]<55&&R[i]>30&&R[i]<R[i-1],1],
-    ['MACD histogram '+(d>0?'positive and rising':'negative and falling'),d>0?M[i]>0&&M[i]>M[i-1]:M[i]<0&&M[i]<M[i-1],1],
-    ['Pullback to EMA 21 zone',touch(d),1],
-    ['Volume above average',k[i].v>volAvg,1],
-    ['Retest of '+(d>0?'bullish':'bearish')+' FVG',fvRetest(d),1]];
+    ['Higher timeframe trend '+(d>0?'up':'down'),htrend===d,2,'اتجاه الفريم الأعلى '+(d>0?'صاعد':'هابط')],
+    ['EMA 9 '+(d>0?'above':'below')+' EMA 21',d>0?e9[i]>e21[i]:e9[i]<e21[i],1,'المتوسط السريع '+(d>0?'فوق':'تحت')+' البطيء'],
+    ['Price '+(d>0?'above':'below')+' VWAP',d>0?c[i]>V[i]:c[i]<V[i],1,'السعر '+(d>0?'فوق':'تحت')+' VWAP'],
+    ['RSI '+(d>0?'45-70 and rising':'30-55 and falling'),d>0?R[i]>45&&R[i]<70&&R[i]>R[i-1]:R[i]<55&&R[i]>30&&R[i]<R[i-1],1,'RSI '+(d>0?'قوي وصاعد':'ضعيف وهابط')],
+    ['MACD histogram '+(d>0?'positive and rising':'negative and falling'),d>0?M[i]>0&&M[i]>M[i-1]:M[i]<0&&M[i]<M[i-1],1,'زخم MACD '+(d>0?'صاعد':'هابط')],
+    ['Pullback to EMA 21 zone',touch(d),1,'السعر رجع لمنطقة EMA 21'],
+    ['Volume above average',k[i].v>volAvg,1,'فوليوم أعلى من المعدل'],
+    ['Retest of '+(d>0?'bullish':'bearish')+' FVG',fvRetest(d),1,'ارتداد من فجوة FVG '+(d>0?'صاعدة':'هابطة')]];
   const L=mk(1),S=mk(-1),sc=l=>l.reduce((s,x)=>s+(x[1]?x[2]:0),0);
   const ls=sc(L),ss=sc(S);
   let dir=0,checks=ls>=ss?L:S,score=Math.max(ls,ss);
@@ -258,7 +263,7 @@ function opts(){return{cap:+$('cap').value||1000,risk:+$('risk').value||1,lev:+$
 function symbol(){const c=$('custom').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');return c||$('sym').value}
 function ticket(sym,r,o){
   const cls=r.dir>0?'buy':r.dir<0?'sell':'none';
-  const title=r.dir>0?'BUY (Long)':r.dir<0?'SELL (Short)':'No trade right now';
+  const title=r.dir>0?'BUY (Long)<span class="ar">شراء</span>':r.dir<0?'SELL (Short)<span class="ar">بيع</span>':'No trade right now<span class="ar">لا توجد صفقة الآن، انتظر</span>';
   const side=r.side>0?'long':'short';
   const gold=sym==='XAUUSDT';
   const pct=Math.round(r.score/9*100);
@@ -267,28 +272,28 @@ function ticket(sym,r,o){
   $('ticket').innerHTML=`
   <div class="status">${esc(sym)} · ${esc($('tf').value)} · ${esc(srcNote)}</div>
   <p class="sig ${cls}">${title}${r.grade?`<span class="grade ${r.grade==='A+'?'ap':''}">${r.grade}</span>`:''}</p>
-  <div class="status">Setup score ${r.score}/9 ${r.dir?(r.grade==='A+'?'· A+ = 8+ checks incl. FVG retest. Highest confluence, still not guaranteed.':'· Wait for A+ for highest confluence.'):'(needs 6 with higher TF agreement)'}</div>
+  <div class="status">Setup score ${r.score}/9 ${r.dir?(r.grade==='A+'?'· A+ = 8+ checks incl. FVG retest. Highest confluence, still not guaranteed.<span class="ar">A+ يعني أعلى توافق، بس مش مضمون</span>':'· Wait for A+ for highest confluence.<span class="ar">للثقة الأعلى استنى A+</span>'):'(needs 6 with higher TF agreement)'}</div>
   <div class="meter"><i style="width:${pct}%;background:${r.score>=7?'var(--buy)':r.score>=6?'var(--gold)':'var(--mute)'}"></i></div>
   ${r.dir?'':`<div class="status">Levels below are for watching only, for a ${side} if conditions complete.</div>`}
-  <div class="row"><span>Price / entry</span><b>${f(r.price,r.price)}</b></div>
-  <div class="row"><span>Stop loss</span><b class="sell">${f(r.sl,r.price)}</b></div>
-  <div class="row"><span>TP 1 (1R, close half)</span><b class="buy">${f(r.tp1,r.price)}</b></div>
-  <div class="row"><span>TP 2 (2R)</span><b class="buy">${f(r.tp2,r.price)}</b></div>
-  <div class="row"><span>TP 3 (3R, optional)</span><b class="buy">${f(r.tp3,r.price)}</b></div>
-  <div class="row"><span>Nearest resistance / support</span><b>${f(r.res,r.price)} / ${f(r.sup,r.price)}</b></div>
-  <div class="row"><span>Risk</span><b>${usd(r.riskUsd)} (${o.risk}%)</b></div>
-  <div class="row"><span>Position size</span><b>${r.qty.toLocaleString('en-US',{maximumFractionDigits:r.qty<1?4:2})} ${esc(sym.replace('USDT',''))}</b></div>
-  ${gold?`<div class="row"><span>On XM (1 lot = 100 oz)</span><b>${(r.qty/100).toFixed(2)} lots</b></div>`:''}
-  <div class="row"><span>Position value</span><b>${usd(r.notional)}</b></div>
-  <div class="row"><span>Margin at ${o.lev}x</span><b>${usd(r.margin)}</b></div>
-  <div class="row"><span>Round-trip fees (approx.)</span><b>${usd(r.fees)}</b></div>
-  <div class="row"><span>Nearest bullish FVG (below)</span><b>${r.fvB?f(r.fvB.bot,r.price)+' to '+f(r.fvB.top,r.price):'none'}</b></div>
-  <div class="row"><span>Nearest bearish FVG (above)</span><b>${r.fvS?f(r.fvS.bot,r.price)+' to '+f(r.fvS.top,r.price):'none'}</b></div>
-  <div class="row"><span>ATR / RSI</span><b>${f(r.atr,r.price)} / ${r.rsi.toFixed(1)}</b></div>
+  <div class="row"><span>Price / entry<span class="ar">السعر / الدخول</span></span><b>${f(r.price,r.price)}</b></div>
+  <div class="row"><span>Stop loss<span class="ar">وقف الخسارة</span></span><b class="sell">${f(r.sl,r.price)}</b></div>
+  <div class="row"><span>TP 1 (1R, close half)<span class="ar">هدف 1 (سكّر النص)</span></span><b class="buy">${f(r.tp1,r.price)}</b></div>
+  <div class="row"><span>TP 2 (2R)<span class="ar">هدف 2</span></span><b class="buy">${f(r.tp2,r.price)}</b></div>
+  <div class="row"><span>TP 3 (3R, optional)<span class="ar">هدف 3 (اختياري)</span></span><b class="buy">${f(r.tp3,r.price)}</b></div>
+  <div class="row"><span>Nearest resistance / support<span class="ar">أقرب مقاومة / دعم</span></span><b>${f(r.res,r.price)} / ${f(r.sup,r.price)}</b></div>
+  <div class="row"><span>Risk<span class="ar">المخاطرة بالدولار</span></span><b>${usd(r.riskUsd)} (${o.risk}%)</b></div>
+  <div class="row"><span>Position size<span class="ar">حجم الصفقة</span></span><b>${r.qty.toLocaleString('en-US',{maximumFractionDigits:r.qty<1?4:2})} ${esc(sym.replace('USDT',''))}</b></div>
+  ${gold?`<div class="row"><span>On XM (1 lot = 100 oz)<span class="ar">على XM باللوت</span></span><b>${(r.qty/100).toFixed(2)} lots</b></div>`:''}
+  <div class="row"><span>Position value<span class="ar">قيمة الصفقة</span></span><b>${usd(r.notional)}</b></div>
+  <div class="row"><span>Margin at ${o.lev}x<span class="ar">الهامش المطلوب</span></span><b>${usd(r.margin)}</b></div>
+  <div class="row"><span>Round-trip fees (approx.)<span class="ar">الرسوم تقريباً</span></span><b>${usd(r.fees)}</b></div>
+  <div class="row"><span>Nearest bullish FVG (below)<span class="ar">أقرب فجوة صاعدة (تحت)</span></span><b>${r.fvB?f(r.fvB.bot,r.price)+' to '+f(r.fvB.top,r.price):'none'}</b></div>
+  <div class="row"><span>Nearest bearish FVG (above)<span class="ar">أقرب فجوة هابطة (فوق)</span></span><b>${r.fvS?f(r.fvS.bot,r.price)+' to '+f(r.fvS.top,r.price):'none'}</b></div>
+  <div class="row"><span>ATR / RSI<span class="ar">التذبذب / القوة النسبية</span></span><b>${f(r.atr,r.price)} / ${r.rsi.toFixed(1)}</b></div>
   ${r.margin>o.cap?`<p class="err">Margin exceeds capital: raise leverage to at least ${levNeed}x or lower the risk.</p>`:''}
   ${liqBad?`<p class="err">Warning: approximate liquidation price is closer than the stop loss. Lower the leverage.</p>`:''}
-  <ul class="checks">${r.checks.map(c=>`<li>${c[1]?'✔︎':'✘'} ${esc(c[0])}${c[2]>1?' (weight 2)':''}</li>`).join('')}</ul>
-  <div class="btns"><button id="copy" class="sec">Copy trade</button>${r.dir?'<button id="log">Log trade</button>':''}</div>
+  <ul class="checks">${r.checks.map(c=>`<li>${c[1]?'✔︎':'✘'} ${esc(c[0])}${c[2]>1?' (weight 2)':''}<span class="ar">${c[3]}</span></li>`).join('')}</ul>
+  <div class="btns"><button id="copy" class="sec">Copy trade<span class="ar">انسخ الصفقة</span></button>${r.dir?'<button id="log">Log trade<span class="ar">سجّل الصفقة</span></button>':''}</div>
   <div id="cmsg" class="status"></div>`;
   const txt=`${sym} ${r.side>0?'LONG':'SHORT'} (${$('tf').value})\nEntry: ${f(r.price,r.price)}\nSL: ${f(r.sl,r.price)}\nTP1: ${f(r.tp1,r.price)}\nTP2: ${f(r.tp2,r.price)}\nTP3: ${f(r.tp3,r.price)}\nSize: ${r.qty.toFixed(4)}${gold?` (${(r.qty/100).toFixed(2)} lot XM)`:''}\nRisk: ${usd(r.riskUsd)} | Score ${r.score}/9 ${r.grade}`;
   $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(txt);$('cmsg').textContent='Copied'}catch(e){$('cmsg').textContent='Browser blocked copying'}};
@@ -355,7 +360,7 @@ async function run(){
 // ---------- alerts ----------
 let actx=null,soundOn=false;
 try{soundOn=localStorage.getItem('scalper-sound')==='1'}catch(e){}
-const sndLabel=()=>{$('snd').textContent='Sound alerts: '+(soundOn?'on':'off')};sndLabel();
+const sndLabel=()=>{$('snd').innerHTML='Sound alerts: '+(soundOn?'on':'off')+'<span class="ar">التنبيه الصوتي: '+(soundOn?'شغّال':'مطفي')+'</span>'};sndLabel();
 function unlock(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume()}catch(e){}}
 $('snd').onclick=()=>{soundOn=!soundOn;try{localStorage.setItem('scalper-sound',soundOn?'1':'0')}catch(e){}sndLabel();if(soundOn){unlock();beep(1)}};
 document.addEventListener('touchend',()=>{if(soundOn&&!actx)unlock()},{once:true});
